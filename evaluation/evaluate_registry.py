@@ -12,6 +12,8 @@ from benchmarks.needle_in_haystack.calculate_metrics import calculate_metrics as
 from benchmarks.ruler.calculate_metrics import calculate_metrics as ruler_scorer
 from benchmarks.zero_scrolls.calculate_metrics import calculate_metrics as zero_scrolls_scorer
 
+LAYERS = 28
+
 from kvpress import (
     AdaKVPress,
     BlockPress,
@@ -39,8 +41,35 @@ from kvpress import (
     SnapKVPress,
     StreamingLLMPress,
     ThinKPress,
+    SimLayerKVPress,
+    PerLayerCompressionPress,
     TOVAPress,
 )
+
+# cr_conservative = [0.0] * 32
+# for i in range(0, 8):    cr_conservative[i] = 0.6
+# for i in range(8, 16):   cr_conservative[i] = 0.0
+# for i in range(16, 20):  cr_conservative[i] = 0.4
+# for i in range(20, 32):  cr_conservative[i] = 0.6
+
+# cr_aggressive = [0.0] * 32
+# for i in range(0, 8):    cr_aggressive[i] = 0.8
+# for i in range(8, 16):   cr_aggressive[i] = 0.2
+# for i in range(16, 20):  cr_aggressive[i] = 0.6
+# for i in range(20, 32):  cr_aggressive[i] = 0.8
+
+
+cr_conservative = [0.0] * 28
+for i in range(0, 7):    cr_conservative[i] = 0.6
+for i in range(7, 14):   cr_conservative[i] = 0.0
+for i in range(14, 21):  cr_conservative[i] = 0.4
+for i in range(21, 28):  cr_conservative[i] = 0.6
+
+cr_aggressive = [0.0] * 28
+for i in range(0, 7):    cr_aggressive[i] = 0.8
+for i in range(7, 14):   cr_aggressive[i] = 0.2
+for i in range(14, 21):  cr_aggressive[i] = 0.6
+for i in range(21, 28):  cr_aggressive[i] = 0.8
 
 # These dictionaries define the available datasets, scorers, and KVPress methods for evaluation.
 DATASET_REGISTRY = {
@@ -69,6 +98,41 @@ SCORER_REGISTRY = {
     "aime25": aime25_scorer,
     "math500": math500_scorer,
 }
+
+
+# Composed variants
+var1_lagkv_cr = [0.0] * 28
+for i in range(0, 7):    var1_lagkv_cr[i] = 0.6
+for i in range(7, 14):    var1_lagkv_cr[i] = 0.2
+for i in range(14, 21):    var1_lagkv_cr[i] = 0.2
+for i in range(21, 28):    var1_lagkv_cr[i] = 0.0
+var1_ea_cr = [0.0] * 28
+for i in range(21, 28):    var1_ea_cr[i] = 0.2
+
+var2_tova_cr = [0.0] * 28
+for i in range(0, 7):    var2_tova_cr[i] = 0.2
+for i in range(7, 14):    var2_tova_cr[i] = 0.2
+for i in range(14, 21):    var2_tova_cr[i] = 0.2
+for i in range(21, 28):    var2_tova_cr[i] = 0.0
+var2_ea_cr = [0.0] * 28
+for i in range(21, 28):    var2_ea_cr[i] = 0.2
+
+
+var3_compactor_cr = [0.0] * 28
+for i in range(0, 7):    var3_compactor_cr[i] = 0.2
+for i in range(7, 14):    var3_compactor_cr[i] = 0.2
+for i in range(14, 21):    var3_compactor_cr[i] = 0.2
+for i in range(21, 28):    var3_compactor_cr[i] = 0.0
+var3_ea_cr = [0.0] * 28
+for i in range(21, 28):    var3_ea_cr[i] = 0.2
+
+var4_cur_cr = [0.0] * 28
+for i in range(0, 7):    var4_cur_cr[i] = 0.2
+for i in range(7, 14):    var4_cur_cr[i] = 0.2
+for i in range(14, 21):    var4_cur_cr[i] = 0.2
+for i in range(21, 28):    var4_cur_cr[i] = 0.0
+var4_ea_cr = [0.0] * 28
+for i in range(21, 28):    var4_ea_cr[i] = 0.2
 
 
 PRESS_REGISTRY = {
@@ -101,6 +165,11 @@ PRESS_REGISTRY = {
     "snap_think": ComposedPress([SnapKVPress(), ThinKPress()]),
     "snapkv": SnapKVPress(),
     "streaming_llm": StreamingLLMPress(),
+    "simlayer_kv": SimLayerKVPress(),
+    "simlayer_kv_lt0.90": SimLayerKVPress(lazy_threshold=0.9),
+    "simlayer_kv_lt0.80": SimLayerKVPress(lazy_threshold=0.8),
+    "simlayer_kv_lt0.65": SimLayerKVPress(lazy_threshold=0.65),
+    "simlayer_kv_lt0.50": SimLayerKVPress(lazy_threshold=0.5),
     "think": ThinKPress(),
     "tova": TOVAPress(),
     "compactor": CompactorPress(),
@@ -108,9 +177,28 @@ PRESS_REGISTRY = {
     "no_press": None,
     "decoding_knorm": DecodingPress(base_press=KnormPress()),
     "decoding_streaming_llm": DecodingPress(base_press=StreamingLLMPress()),
-    "decoding_tova": DecodingPress(base_press=TOVAPress()),
     "decoding_qfilter": DecodingPress(base_press=QFilterPress()),
     "decoding_adakv_expected_attention_e2": DecodingPress(base_press=AdaKVPress(ExpectedAttentionPress(epsilon=1e-2))),
     "decoding_adakv_snapkv": DecodingPress(base_press=AdaKVPress(SnapKVPress())),
     "decoding_keydiff": DecodingPress(base_press=KeyDiffPress()),
+    "composed_conservative": ComposedPress(presses=[
+        PerLayerCompressionPress(press=LagKVPress(), compression_ratios=cr_conservative),
+        ThinKPress(key_channel_compression_ratio=0.4),
+    ]),
+    "composed_aggressive": ComposedPress(presses=[
+        PerLayerCompressionPress(press=LagKVPress(), compression_ratios=cr_aggressive),
+        ThinKPress(key_channel_compression_ratio=0.4),
+    ]),
+    "LagKV_EA": ComposedPress(presses=[
+        PerLayerCompressionPress(press=LagKVPress(), compression_ratios=var1_lagkv_cr),
+        PerLayerCompressionPress(press=ExpectedAttentionPress(), compression_ratios=var1_ea_cr),
+    ]),
+    "TOVA_EA": ComposedPress(presses=[
+        PerLayerCompressionPress(press=TOVAPress(), compression_ratios=var2_tova_cr),
+        PerLayerCompressionPress(press=ExpectedAttentionPress(), compression_ratios=var2_ea_cr),
+    ]),
+    "Compactor_EA": ComposedPress(presses=[
+        PerLayerCompressionPress(press=CompactorPress(), compression_ratios=var3_compactor_cr),
+        PerLayerCompressionPress(press=ExpectedAttentionPress(), compression_ratios=var3_ea_cr),
+    ]),
 }
