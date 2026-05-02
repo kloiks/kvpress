@@ -38,7 +38,7 @@ from kvpress import (
     DMSPress,
     DuoAttentionPress,
     FinchPress,
-    HybridPerLayerPress,
+    # HybridPerLayerPress,
     ObservedAttentionPress,
     PerLayerCompressionPress,
     ScorerPress,
@@ -701,10 +701,10 @@ class EvaluationRunner:
                 _configure_press(candidate_press, context=f"per_layer[{idx}]")
                 hybrid_presses.append(candidate_press)
 
-            press = HybridPerLayerPress(
-                presses=hybrid_presses,
-                compression_ratios=self.config.per_layer_compression_ratios,
-            )
+            # press = HybridPerLayerPress(
+            #     presses=hybrid_presses,
+            #     compression_ratios=self.config.per_layer_compression_ratios,
+            # )
             logger.info(
                 "Enabled hybrid per-layer press routing with %d configured presses.",
                 len(hybrid_presses),
@@ -811,10 +811,11 @@ class EvaluationRunner:
 
         is_observed_attention = isinstance(self.press, ObservedAttentionPress) or (
             isinstance(self.press, PerLayerCompressionPress) and isinstance(self.press.press, ObservedAttentionPress)
-        ) or (
-            isinstance(self.press, HybridPerLayerPress)
-            and any(isinstance(press, ObservedAttentionPress) for press in self.press.presses)
         )
+        # or (
+        #     isinstance(self.press, HybridPerLayerPress)
+        #     and any(isinstance(press, ObservedAttentionPress) for press in self.press.presses)
+        # )
         if is_observed_attention:
             model_kwargs["attn_implementation"] = "eager"
             logger.info("ObservedAttentionPress detected, setting attn_implementation to 'eager'.")
@@ -841,7 +842,7 @@ class EvaluationRunner:
             pipeline_kwargs["device"] = device
         self.pipeline = pipeline("kv-press-text-generation", **pipeline_kwargs)
 
-        if isinstance(self.press, (PerLayerCompressionPress, AdaKVPress, HybridPerLayerPress)) and (
+        if isinstance(self.press, (PerLayerCompressionPress, AdaKVPress)) and (
             self.config.per_layer_compression_ratios is not None
         ):
             n_layers = self.pipeline.model.config.num_hidden_layers
@@ -872,20 +873,20 @@ class EvaluationRunner:
                 "Example last 8: %s",
                 ratios[-8:],
             )
-        if isinstance(self.press, HybridPerLayerPress) and self.config.per_layer_press_names is not None:
-            n_layers = self.pipeline.model.config.num_hidden_layers
-            self.config.per_layer_press_names = _expand_to_num_layers(
-                self.config.per_layer_press_names, n_layers, "per_layer_press_names"
-            )
-            if len(self.press.presses) != n_layers:
-                expanded_presses = _expand_to_num_layers(self.press.presses, n_layers, "per_layer_presses")
-                self.press.presses = [deepcopy(press) for press in expanded_presses]
-            logger.info(
-                "Per-layer press names resolved to model depth (%d layers). Example first 8: %s",
-                n_layers,
-                self.config.per_layer_press_names[:8],
-            )
-            logger.info("Example last 8: %s", self.config.per_layer_press_names[-8:])
+        # if isinstance(self.press, HybridPerLayerPress) and self.config.per_layer_press_names is not None:
+            # n_layers = self.pipeline.model.config.num_hidden_layers
+            # self.config.per_layer_press_names = _expand_to_num_layers(
+        #         self.config.per_layer_press_names, n_layers, "per_layer_press_names"
+        #     )
+        #     if len(self.press.presses) != n_layers:
+        #         expanded_presses = _expand_to_num_layers(self.press.presses, n_layers, "per_layer_presses")
+        #         self.press.presses = [deepcopy(press) for press in expanded_presses]
+        #     logger.info(
+        #         "Per-layer press names resolved to model depth (%d layers). Example first 8: %s",
+        #         n_layers,
+        #         self.config.per_layer_press_names[:8],
+        #     )
+        #     logger.info("Example last 8: %s", self.config.per_layer_press_names[-8:])
         self.pipeline.model.eval()
         logger.info("Model pipeline loaded.")
 

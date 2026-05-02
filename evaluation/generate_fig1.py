@@ -44,26 +44,25 @@ NUM_GPUS = 1
 
 # Presses that accept compression_ratio — run once per ratio
 PRESSES = {
-    # "ThinKPress": "think",
-    # "DuoAttentionPress": "duo_attention",
-    # "FinchPress": "finch",
-    # "KnormPress": "knorm",
-    # "LagKVPress": "lagkv",
-    # "SnapKVPress": "snapkv",
-    # "StreamingLLMPress": "streaming_llm",
-    # "CompactorPress": "compactor",
-    # "ExpectedAttentionPress": "expected_attention",
-    # "TOVAPress": "tova",
-    # "CURPress": "cur",
-    # "Composed-Conservative": "composed_conservative",
-    # "Composed-Aggressive": "composed_aggressive",
-    "LagKV_EA": "LagKV_EA",
-    "TOVA_EA": "TOVA_EA",
-    "Compactor_EA": "Compactor_EA",
-    "Cur_EA": "Cur_EA",
+    "ThinKPress": "think",
+    "DuoAttentionPress": "duo_attention",
+    "FinchPress": "finch",
+    "KnormPress": "knorm",
+    "LagKVPress": "lagkv",
+    "SnapKVPress": "snapkv",
+    "StreamingLLMPress": "streaming_llm",
+    "CompactorPress": "compactor",
+    "ExpectedAttentionPress": "expected_attention",
+    "TOVAPress": "tova",
+    "CURPress": "cur",
+    "Composed-Conservative": "composed_conservative",
+    "Composed-Aggressive": "composed_aggressive",
+    # "LagKV_TOVA": "LagKV_TOVA",
+    # "LagKV_EA": "LagKV_EA",
+    # "TOVA_EA": "TOVA_EA",
+    
 }
 # COMPRESSION_RATIOS = [0.2, 0.4, 0.6, 0.8]
-# COMPRESSION_RATIOS = [0.2]
 COMPRESSION_RATIOS = [0.1, 0.2, 0.3, 0.4]
 
 # ---------------------------------------------------------------------------
@@ -172,7 +171,7 @@ def run_single_eval(press_label, press_name, cr, available_gpus,
         extra_flags = []
         if press_name == "finch":
             extra_flags.append("--query_aware true")
-        if press_name == "think":
+        if press_name == "think" or press_name == "composed_conservative" or press_name == "composed_aggressive":
             # ThinKPress ignores --compression_ratio; it uses --key_channel_compression_ratio
             extra_flags.append(f"--key_channel_compression_ratio {cr}")
         output_dir = get_results_dir(dataset)
@@ -443,7 +442,7 @@ def main():
 
     if not args.skip_eval:
         run_evaluations(args.dataset, args.data_dir, args.fraction, args.max_context)
-
+    print(f"Parsing results... {args.dataset}")
     df = parse_results(args.dataset)
     print(f"\nParsed {len(df)} result rows:")
     if not df.empty:

@@ -126,13 +126,16 @@ for i in range(21, 28):    var3_compactor_cr[i] = 0.0
 var3_ea_cr = [0.0] * 28
 for i in range(21, 28):    var3_ea_cr[i] = 0.2
 
-var4_cur_cr = [0.0] * 28
-for i in range(0, 7):    var4_cur_cr[i] = 0.2
-for i in range(7, 14):    var4_cur_cr[i] = 0.2
-for i in range(14, 21):    var4_cur_cr[i] = 0.2
-for i in range(21, 28):    var4_cur_cr[i] = 0.0
-var4_ea_cr = [0.0] * 28
-for i in range(21, 28):    var4_ea_cr[i] = 0.2
+var4_lagkv_cr = [0.0] * 28
+for i in range(0, 7):    var4_lagkv_cr[i] = 0.2
+for i in range(7, 14):    var4_lagkv_cr[i] = 0.0
+for i in range(14, 21):    var4_lagkv_cr[i] = 0.0
+for i in range(21, 28):    var4_lagkv_cr[i] = 0.0
+var4_tova_cr = [0.0] * 28
+for i in range(0, 7):    var4_tova_cr[i] = 0.0
+for i in range(7, 14):    var4_tova_cr[i] = 0.6
+for i in range(14, 21):    var4_tova_cr[i] = 0.6
+for i in range(21, 28):    var4_tova_cr[i] = 0.2
 
 
 PRESS_REGISTRY = {
@@ -197,8 +200,8 @@ PRESS_REGISTRY = {
         PerLayerCompressionPress(press=TOVAPress(), compression_ratios=var2_tova_cr),
         PerLayerCompressionPress(press=ExpectedAttentionPress(), compression_ratios=var2_ea_cr),
     ]),
-    "Compactor_EA": ComposedPress(presses=[
-        PerLayerCompressionPress(press=CompactorPress(), compression_ratios=var3_compactor_cr),
-        PerLayerCompressionPress(press=ExpectedAttentionPress(), compression_ratios=var3_ea_cr),
+    "LagKV_TOVA": ComposedPress(presses=[
+        PerLayerCompressionPress(press=LagKVPress(), compression_ratios=var4_lagkv_cr),
+        PerLayerCompressionPress(press=TOVAPress(), compression_ratios=var4_tova_cr),
     ]),
 }
